@@ -12,7 +12,6 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <h2>Overview</h2>
       {err && <div className="error">{err}</div>}
       {s && (
         <>
@@ -22,7 +21,7 @@ export default function AdminDashboard() {
             <div className="stat"><b>{s.today}</b><span>Scheduled today</span></div>
             {STATUS_KEYS.map((k) => <div key={k} className="stat" style={{ '--c': STATUS[k].color }}><b>{s.byStatus[k]}</b><span>{STATUS[k].label}</span></div>)}
           </div>
-          <div className="card table-wrap table-cards" style={{ margin: '18px 0' }}>
+          <div className="card table-wrap table-cards" style={{ margin: '20px 0 24px' }}>
             <table>
               <thead><tr><th>Salesman</th><th>Total</th>{STATUS_KEYS.map((k) => <th key={k}>{STATUS[k].label}</th>)}</tr></thead>
               <tbody>
@@ -37,7 +36,7 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
-          <div className="page-head"><h2>All salesmen calendar</h2>
+          <div className="page-head" style={{ marginBottom: 14 }}><h2>All salesmen calendar</h2>
             <div className="row gap wrap" style={{ flex: '1 1 auto', justifyContent: 'flex-end' }}>
               <select style={{ width: 'auto', minWidth: 160, flex: '1 1 160px', maxWidth: 240 }} value={salesman} onChange={(e) => setSalesman(e.target.value)}>
                 <option value="">All salesmen</option>

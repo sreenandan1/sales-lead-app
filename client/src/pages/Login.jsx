@@ -24,41 +24,62 @@ export default function Login() {
 
   return (
     <div className="login">
-      <div className="login-art">
-        <img className="login-logo" src={`${import.meta.env.BASE_URL}ofero-logo.jpeg`} alt="Ofero Digital Solutions" />
-        <p>Every lead, every visit, every follow-up — on one calendar.</p>
-        <LiveClock />
-      </div>
-      <form className="login-card" onSubmit={submit}>
-        <h1>Welcome back</h1>
-        <p className="login-sub">Sign in to manage your leads and daily schedule.</p>
-        {err && <div className="error">{err}</div>}
-        <label>
-          Username
-          <input autoFocus autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} required />
-        </label>
-        <label>
-          Password
-          <div className="pw-wrap">
+      <div className="login-shell">
+        <div className="login-head">
+          <img
+            className="login-logo"
+            src={`${import.meta.env.BASE_URL}ofero-logo-light.png`}
+            alt="Ofero Digital Solutions"
+          />
+          <p className="login-tagline">Every lead, every visit, every follow-up — on one calendar.</p>
+        </div>
+
+        <form className="login-card" onSubmit={submit}>
+          <div className="login-card-top">
+            <span className="login-kicker">LeadDesk CRM</span>
+            <h1>Sign in</h1>
+            <p className="login-sub">Enter your credentials to access your workspace.</p>
+          </div>
+          {err && <div className="error">{err}</div>}
+          <label>
+            Username
             <input
-              type={showPw ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={f.password}
-              onChange={(e) => setF({ ...f, password: e.target.value })}
+              autoFocus
+              autoComplete="username"
+              placeholder="Enter username"
+              value={f.username}
+              onChange={(e) => setF({ ...f, username: e.target.value })}
               required
             />
-            <button
-              type="button"
-              className="pw-toggle"
-              onClick={() => setShowPw((v) => !v)}
-              aria-label={showPw ? 'Hide password' : 'Show password'}
-            >
-              {showPw ? <EyeOffIcon /> : <EyeIcon />}
-            </button>
-          </div>
-        </label>
-        <button className="btn primary" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-      </form>
+          </label>
+          <label>
+            Password
+            <div className="pw-wrap">
+              <input
+                type={showPw ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Enter password"
+                value={f.password}
+                onChange={(e) => setF({ ...f, password: e.target.value })}
+                required
+              />
+              <button
+                type="button"
+                className="pw-toggle"
+                onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? 'Hide password' : 'Show password'}
+              >
+                {showPw ? <EyeOffIcon /> : <EyeIcon />}
+              </button>
+            </div>
+          </label>
+          <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+
+        <div className="login-foot">
+          <LiveClock />
+        </div>
+      </div>
     </div>
   );
 }

@@ -110,7 +110,7 @@ export default function Layout({ role }) {
       <aside className={`side${mobileOpen ? ' open' : ''}`} aria-label="Primary navigation">
         <div className="brand-row">
           <div className="brand brand-mark">
-            <img src={`${import.meta.env.BASE_URL}ofero-logo.jpeg`} alt="Ofero Digital Solutions" />
+            <img src={`${import.meta.env.BASE_URL}ofero-logo-light.png`} alt="Ofero Digital Solutions" />
           </div>
           <button
             type="button"
