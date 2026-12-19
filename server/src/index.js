@@ -9,7 +9,13 @@ import adminRoutes from './routes/admin.js';
 if (!process.env.JWT_SECRET) { console.error('Missing JWT_SECRET in server/.env'); process.exit(1); }
 
 const app = express();
-const origins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim());
+const parseOrigin = (u) => {
+  try { return new URL(u.trim()).origin; } catch { return u.trim().replace(/\/+$/, ''); }
+};
+const origins = Array.from(new Set([
+  ...(process.env.CLIENT_URL || 'http://localhost:5173').split(',').map(parseOrigin).filter(Boolean),
+  'https://sreenandan1.github.io',
+]));
 app.use(helmet());
 app.use(cors({ origin: origins }));
 app.use(express.json({ limit: '100kb' }));
