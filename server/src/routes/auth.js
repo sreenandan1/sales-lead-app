@@ -16,7 +16,9 @@ router.post('/login', limiter, wrap(async (req, res) => {
   const ok = user && (await bcrypt.compare(password, user.password_hash));
   if (!ok) throw httpError(401, 'Wrong username or password');
   if (!user.is_active) throw httpError(403, 'This account is disabled. Contact the admin');
-  const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '12h' });
+  const rawExp = (process.env.JWT_EXPIRES_IN || '').trim();
+  const expiresIn = /^\d+$/.test(rawExp) ? `${Math.max(1, Number(rawExp))}h` : (rawExp || '12h');
+  const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn });
   res.json({ token, user: { id: user.id, name: user.name, username: user.username, role: user.role } });
 }));
 

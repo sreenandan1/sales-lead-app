@@ -9,8 +9,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(!!getToken());
 
   useEffect(() => {
-    if (!getToken()) return;
+    const onExpired = () => { setToken(null); setUser(null); };
+    window.addEventListener('auth:expired', onExpired);
+    if (!getToken()) return () => window.removeEventListener('auth:expired', onExpired);
     api('/auth/me').then((d) => setUser(d.user)).catch(() => setToken(null)).finally(() => setLoading(false));
+    return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
 
   const login = async (username, password) => {
