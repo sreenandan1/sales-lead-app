@@ -25,7 +25,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-art">
-        <img className="login-logo" src="/ofero-logo.jpeg" alt="Ofero Digital Solutions" />
+        <img className="login-logo" src={`${import.meta.env.BASE_URL}ofero-logo.jpeg`} alt="Ofero Digital Solutions" />
         <p>Every lead, every visit, every follow-up — on one calendar.</p>
         <LiveClock />
       </div>
