@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { supabase } from '../supabase.js';
 import { authRequired, requireRole } from '../middleware.js';
-import { wrap, check, httpError, STATUSES, cleanSearch } from '../utils.js';
+import { wrap, check, httpError, STATUSES, cleanSearch, safeTz, dayKeyInTz } from '../utils.js';
 
 const router = Router();
 router.use(authRequired, requireRole('admin'));
@@ -22,20 +22,20 @@ function filtered(req) {
   return query;
 }
 
-router.get('/stats', wrap(async (_req, res) => {
+router.get('/stats', wrap(async (req, res) => {
   const { data: leads, error } = await supabase.from('leads').select('status,salesman_id,scheduled_at');
   check(error);
   const { data: users, error: e2 } = await supabase.from('users').select('id,name,is_active').eq('role', 'salesman');
   check(e2);
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   const per = Object.fromEntries(users.map((u) => [u.id, { id: u.id, name: u.name, is_active: u.is_active, total: 0, ...byStatus }]));
-  const offset = 5.5 * 3600 * 1000;
-  const todayKey = new Date(Date.now() + offset).toISOString().slice(0, 10);
+  const tz = safeTz(req.query.tz);
+  const todayKey = dayKeyInTz(Date.now(), tz);
   let today = 0;
   for (const l of leads) {
     byStatus[l.status]++;
     if (per[l.salesman_id]) { per[l.salesman_id].total++; per[l.salesman_id][l.status]++; }
-    if (new Date(new Date(l.scheduled_at).getTime() + offset).toISOString().slice(0, 10) === todayKey) today++;
+    if (dayKeyInTz(l.scheduled_at, tz) === todayKey) today++;
   }
   res.json({ totalSalesmen: users.length, totalLeads: leads.length, today, byStatus, perSalesman: Object.values(per) });
 }));
@@ -81,10 +81,11 @@ router.get('/leads', wrap(async (req, res) => {
 router.get('/leads/export', wrap(async (req, res) => {
   const { data, error } = await filtered(req).limit(5000);
   check(error);
+  const tz = safeTz(req.query.tz);
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['Scheduled (IST)', 'Customer', 'Phone', 'Email/Company', 'Address', 'Requirement', 'Remarks', 'Status', 'Salesman'];
+  const head = [`Scheduled (${tz})`, 'Customer', 'Phone', 'Email/Company', 'Address', 'Requirement', 'Remarks', 'Status', 'Salesman'];
   const rows = data.map((l) => [
-    new Date(l.scheduled_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), l.customer_name, l.phone, l.email_or_company,
+    new Date(l.scheduled_at).toLocaleString('en-IN', { timeZone: tz }), l.customer_name, l.phone, l.email_or_company,
     l.address, l.requirement, l.remarks, l.status, l.salesman?.name,
   ].map(esc).join(','));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

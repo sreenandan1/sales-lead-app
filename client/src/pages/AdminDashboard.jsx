@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import CalendarView from '../components/CalendarView.jsx';
-import { STATUS, STATUS_KEYS } from '../lib.js';
+import { STATUS, STATUS_KEYS, TZ } from '../lib.js';
 
 export default function AdminDashboard() {
   const [s, setS] = useState(null);
   const [err, setErr] = useState('');
   const [salesman, setSalesman] = useState('');
   const [status, setStatus] = useState('');
-  useEffect(() => { api('/admin/stats').then(setS).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { api(`/admin/stats?tz=${encodeURIComponent(TZ)}`).then(setS).catch((e) => setErr(e.message)); }, []);
 
   return (
     <>

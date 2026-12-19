@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabase } from '../supabase.js';
 import { authRequired, requireRole } from '../middleware.js';
-import { wrap, check, httpError, STATUSES, cleanSearch } from '../utils.js';
+import { wrap, check, httpError, STATUSES, cleanSearch, safeTz, dayKeyInTz } from '../utils.js';
 
 const router = Router();
 router.use(authRequired, requireRole('salesman'));
@@ -45,16 +45,16 @@ router.get('/', wrap(async (req, res) => {
   res.json(data);
 }));
 
-// today's leads (India time)
+// today's leads (in requested device timezone, fallback IST)
 router.get('/today', wrap(async (req, res) => {
-  const offset = 5.5 * 3600 * 1000;
-  const ist = new Date(Date.now() + offset);
-  const start = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - offset);
-  const end = new Date(start.getTime() + 24 * 3600 * 1000 - 1);
+  const tz = safeTz(req.query.tz);
+  const today = dayKeyInTz(Date.now(), tz);
+  const start = new Date(Date.now() - 28 * 3600 * 1000).toISOString();
+  const end = new Date(Date.now() + 28 * 3600 * 1000).toISOString();
   const { data, error } = await supabase.from('leads').select('*').eq('salesman_id', req.user.id)
-    .gte('scheduled_at', start.toISOString()).lte('scheduled_at', end.toISOString()).order('scheduled_at');
+    .gte('scheduled_at', start).lte('scheduled_at', end).order('scheduled_at');
   check(error);
-  res.json(data);
+  res.json(data.filter((l) => dayKeyInTz(l.scheduled_at, tz) === today));
 }));
 
 router.post('/', wrap(async (req, res) => {

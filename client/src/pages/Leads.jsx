@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { STATUS, STATUS_KEYS, fmtDateTime } from '../lib.js';
+import { STATUS, STATUS_KEYS, fmtDateTime, localDateTimeIso } from '../lib.js';
 
 export default function Leads() {
   const [leads, setLeads] = useState([]);
@@ -13,8 +13,8 @@ export default function Leads() {
     const p = new URLSearchParams();
     if (f.q) p.set('q', f.q);
     if (f.status) p.set('status', f.status);
-    if (f.from) p.set('from', new Date(f.from + 'T00:00:00+05:30').toISOString());
-    if (f.to) p.set('to', new Date(f.to + 'T23:59:59+05:30').toISOString());
+    if (f.from) p.set('from', localDateTimeIso(f.from, 0, 0, 0, 0));
+    if (f.to) p.set('to', localDateTimeIso(f.to, 23, 59, 59, 999));
     try { setLeads(await api(`/leads?${p}`)); setErr(''); } catch (e) { setErr(e.message); }
   }, [f]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);

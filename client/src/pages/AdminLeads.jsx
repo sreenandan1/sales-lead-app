@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { STATUS, STATUS_KEYS, fmtDateTime } from '../lib.js';
+import { STATUS, STATUS_KEYS, TZ, fmtDateTime, localDateTimeIso } from '../lib.js';
 
 export default function AdminLeads() {
   const [leads, setLeads] = useState([]);
@@ -17,8 +17,8 @@ export default function AdminLeads() {
     if (f.q) p.set('q', f.q);
     if (f.status) p.set('status', f.status);
     if (f.salesman) p.set('salesman', f.salesman);
-    if (f.from) p.set('from', new Date(f.from + 'T00:00:00+05:30').toISOString());
-    if (f.to) p.set('to', new Date(f.to + 'T23:59:59+05:30').toISOString());
+    if (f.from) p.set('from', localDateTimeIso(f.from, 0, 0, 0, 0));
+    if (f.to) p.set('to', localDateTimeIso(f.to, 23, 59, 59, 999));
     return p;
   }, [f]);
 
@@ -29,7 +29,9 @@ export default function AdminLeads() {
 
   const exportCsv = async () => {
     try {
-      const b = await api(`/admin/leads/export?${params()}`, { blob: true });
+      const p = params();
+      if (TZ) p.set('tz', TZ);
+      const b = await api(`/admin/leads/export?${p}`, { blob: true });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b); a.download = 'leads.csv'; a.click();
     } catch (e) { setErr(e.message); }

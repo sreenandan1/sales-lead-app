@@ -18,3 +18,16 @@ export function httpError(status, message) {
 
 // remove characters that could break PostgREST "or" filter strings
 export const cleanSearch = (s = '') => String(s).replace(/[,()%*\\]/g, ' ').trim();
+
+export function safeTz(tz) {
+  if (!tz) return 'Asia/Kolkata';
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: String(tz) });
+    return String(tz);
+  } catch {
+    return 'Asia/Kolkata';
+  }
+}
+
+export const dayKeyInTz = (date, tz) =>
+  new Date(date).toLocaleDateString('en-CA', { timeZone: safeTz(tz) });

@@ -8,7 +8,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import { api } from '../api.js';
 import StatusBadge from './StatusBadge.jsx';
 import { PhoneIcon, PinIcon, PlusIcon, UsersIcon } from './Icons.jsx';
-import { STATUS, dayKey, fmtTime, todayKey } from '../lib.js';
+import { STATUS, dayKey, fmtTime, localDateTimeIso, todayKey } from '../lib.js';
 
 // base: '/leads' (salesman) or '/admin/leads' (admin). Admin view is read-only.
 export default function CalendarView({ base, admin = false, salesman = '', status = '' }) {
@@ -159,7 +159,7 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
             {!admin && (
               <Link
                 className="btn sm primary"
-                to={`/leads/new?at=${encodeURIComponent(`${selectedDate}T09:30:00+05:30`)}`}
+                to={`/leads/new?at=${encodeURIComponent(localDateTimeIso(selectedDate, 9, 30, 0, 0))}`}
               >
                 <PlusIcon width={15} height={15} />
                 <span>Add lead</span>
