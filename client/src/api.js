@@ -14,7 +14,6 @@ export async function api(path, { method = 'GET', body, blob } = {}) {
   if (res.status === 401 && !path.startsWith('/auth/login')) {
     setToken(null);
     window.dispatchEvent(new Event('auth:expired'));
-    window.location.hash = '#/login';
     throw new Error('Session expired');
   }
   if (!res.ok) {
