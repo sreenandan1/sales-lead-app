@@ -7,7 +7,7 @@ import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
 import { api } from '../api.js';
 import StatusBadge from './StatusBadge.jsx';
-import { PhoneIcon, PinIcon, PlusIcon, UsersIcon } from './Icons.jsx';
+import { CloseIcon, PhoneIcon, PinIcon, PlusIcon, UsersIcon } from './Icons.jsx';
 import { STATUS, dayKey, fmtTime, localDateTimeIso, todayKey } from '../lib.js';
 
 // base: '/leads' (salesman) or '/admin/leads' (admin). Admin view is read-only.
@@ -15,10 +15,9 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
   const nav = useNavigate();
   const [leads, setLeads] = useState([]);
   const [viewType, setViewType] = useState('dayGridMonth');
-  const [selectedDate, setSelectedDate] = useState(todayKey());
+  const [modalDate, setModalDate] = useState(null);
   const [msg, setMsg] = useState('');
   const range = useRef(null);
-  const panelRef = useRef(null);
 
   const load = useCallback(async () => {
     if (!range.current) return;
@@ -31,6 +30,15 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
   }, [base, salesman, status]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!modalDate) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setModalDate(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalDate]);
 
   const leadsByDay = useMemo(() => {
     const map = {};
@@ -64,10 +72,7 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
 
   const handleDateClick = (info) => {
     if (viewType === 'dayGridMonth') {
-      setSelectedDate(info.dateStr);
-      if (window.innerWidth <= 720) {
-        setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40);
-      }
+      setModalDate(info.dateStr);
       return;
     }
     if (!admin) {
@@ -75,12 +80,13 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
     }
   };
 
-  const selectedLeads = leadsByDay[selectedDate] || [];
+  const modalLeads = modalDate ? (leadsByDay[modalDate] || []) : [];
   const detailBase = admin ? '/admin/leads' : '/leads';
-  const dateHeading =
-    selectedDate === todayKey()
+  const dateHeading = !modalDate
+    ? ''
+    : modalDate === todayKey()
       ? 'Today'
-      : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', {
+      : new Date(`${modalDate}T00:00:00`).toLocaleDateString('en-IN', {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
@@ -88,7 +94,7 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
         });
 
   return (
-    <div className="cal-stack">
+    <>
       <div className="card cal">
         {msg && <div className="note" onClick={() => setMsg('')}>{msg}</div>}
         <FullCalendar
@@ -115,7 +121,7 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
             const k = a.date.toLocaleDateString('en-CA');
             const cls = [];
             if (leadsByDay[k]?.length) cls.push('has-leads');
-            if (k === selectedDate) cls.push('sel-day');
+            if (k === modalDate) cls.push('sel-day');
             return cls;
           }}
           dayCellContent={(a) => {
@@ -140,69 +146,102 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
         />
         <p className="hint">
           {viewType === 'dayGridMonth'
-            ? 'Highlighted dates have leads. Click any date to view its leads below.'
+            ? 'Highlighted dates have leads. Click any date to view its leads.'
             : !admin
               ? 'Click an empty time slot to add a lead. Drag a lead to reschedule.'
               : 'Click any lead to open full details.'}
         </p>
       </div>
 
-      {viewType === 'dayGridMonth' && (
-        <section className="card cal-day-panel" ref={panelRef} aria-live="polite">
-          <div className="page-head" style={{ marginBottom: 14 }}>
-            <div className="row gap wrap">
-              <h3 style={{ margin: 0 }}>{dateHeading}</h3>
-              <span className="cal-day-pill">
-                {selectedLeads.length} {selectedLeads.length === 1 ? 'lead' : 'leads'}
-              </span>
-            </div>
-            {!admin && (
-              <Link
-                className="btn sm primary"
-                to={`/leads/new?at=${encodeURIComponent(localDateTimeIso(selectedDate, 9, 30, 0, 0))}`}
+      {modalDate && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setModalDate(null)}>
+          <div
+            className="modal-card cal-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cal-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-head">
+              <div>
+                <h3 id="cal-modal-title">{dateHeading}</h3>
+                <p className="muted small modal-sub">
+                  <span className="cal-day-pill">
+                    {modalLeads.length} {modalLeads.length === 1 ? 'lead' : 'leads'}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setModalDate(null)}
+                aria-label="Close modal"
               >
-                <PlusIcon width={15} height={15} />
-                <span>Add lead</span>
-              </Link>
-            )}
-          </div>
-
-          {selectedLeads.length === 0 ? (
-            <div className="empty">No leads scheduled on this date.</div>
-          ) : (
-            <div className="tl-list">
-              {selectedLeads.map((l) => (
-                <div key={l.id} className="tl-item">
-                  <div className="tl-time">{fmtTime(l.scheduled_at)}</div>
-                  <div className="tl-body">
-                    <div className="row between wrap">
-                      <Link to={`${detailBase}/${l.id}`} className="tl-name">{l.customer_name}</Link>
-                      <StatusBadge status={l.status} />
-                    </div>
-                    <div className="tl-req">{l.requirement}</div>
-                    <div className="muted small tl-meta">
-                      <a className="tel-link" href={`tel:${l.phone}`}>
-                        <PhoneIcon />
-                        <span>{l.phone}</span>
-                      </a>
-                      <span className="tl-meta-item">
-                        <PinIcon />
-                        <span>{l.address}</span>
-                      </span>
-                      {admin && l.salesman?.name && (
-                        <span className="tl-meta-item">
-                          <UsersIcon width={14} height={14} />
-                          <span>{l.salesman.name}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                <CloseIcon />
+              </button>
             </div>
-          )}
-        </section>
+
+            <div className="cal-modal-body">
+              {modalLeads.length === 0 ? (
+                <div className="empty">No leads scheduled on this date.</div>
+              ) : (
+                <div className="tl-list">
+                  {modalLeads.map((l) => (
+                    <div key={l.id} className="tl-item">
+                      <div className="tl-time">{fmtTime(l.scheduled_at)}</div>
+                      <div className="tl-body">
+                        <div className="row between wrap">
+                          <Link
+                            to={`${detailBase}/${l.id}`}
+                            className="tl-name"
+                            onClick={() => setModalDate(null)}
+                          >
+                            {l.customer_name}
+                          </Link>
+                          <StatusBadge status={l.status} />
+                        </div>
+                        <div className="tl-req">{l.requirement}</div>
+                        <div className="muted small tl-meta">
+                          <a className="tel-link" href={`tel:${l.phone}`}>
+                            <PhoneIcon />
+                            <span>{l.phone}</span>
+                          </a>
+                          <span className="tl-meta-item">
+                            <PinIcon />
+                            <span>{l.address}</span>
+                          </span>
+                          {admin && l.salesman?.name && (
+                            <span className="tl-meta-item">
+                              <UsersIcon width={14} height={14} />
+                              <span>{l.salesman.name}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="cal-modal-foot">
+              <button type="button" className="btn" onClick={() => setModalDate(null)}>
+                Close
+              </button>
+              {!admin && (
+                <Link
+                  className="btn primary"
+                  to={`/leads/new?at=${encodeURIComponent(localDateTimeIso(modalDate, 9, 30, 0, 0))}`}
+                  onClick={() => setModalDate(null)}
+                >
+                  <PlusIcon width={16} height={16} />
+                  <span>Add lead</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }
