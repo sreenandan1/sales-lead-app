@@ -695,11 +695,78 @@ td.actions {
   font-weight: 800;
 }
 
-.fc .sel-day {
-  background: linear-gradient(135deg, #ebf7f1, #d8ece2) !important;
+.fc .cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 5px 3px 4px;
+  width: 100%;
+  min-height: 44px;
+}
+
+.fc .cal-num {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.fc .cal-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-d));
+  color: #ffffff;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: 3px 8px;
+  box-shadow: 0 2px 6px rgba(8, 116, 95, 0.22);
+  white-space: nowrap;
+}
+
+.fc .fc-daygrid-day.has-leads {
+  background: rgba(8, 116, 95, 0.06);
+}
+
+.fc .fc-daygrid-day {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.fc .fc-daygrid-day:hover {
+  background: rgba(8, 116, 95, 0.09);
+}
+
+.fc .fc-daygrid-day.sel-day {
+  background: linear-gradient(135deg, #e5f5ed, #d3ebdf) !important;
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .fc .fc-daygrid-day-top { justify-content: center; }
+.fc .fc-daygrid-day-events { display: none; }
+.mini .fc .fc-daygrid-day-events { display: none; }
+.cal .fc .fc-daygrid-day-frame { min-height: 66px; }
+
+.cal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cal-day-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-d);
+  border: 1px solid #cce6db;
+}
 
 .fc {
   --fc-border-color: var(--line);
@@ -1413,6 +1480,12 @@ dd { margin: 0; word-break: break-word; font-weight: 500; }
 
   .fc .fc-toolbar-title { font-size: 16px; }
   .fc .fc-button { padding: 6px 10px !important; font-size: 12.5px !important; }
+  .cal .fc .fc-daygrid-day-frame { min-height: 52px; }
+  .fc .cal-cell { padding: 4px 2px; gap: 4px; min-height: 44px; }
+  .fc .cal-num { font-size: 12.5px; }
+  .fc .cal-count { min-width: 22px; height: 20px; padding: 0 6px; font-size: 11px; }
+  .fc .cal-count-lbl { display: none; }
+  .cal-stack { gap: 14px; }
 
   /* Login on phones */
   .login {
