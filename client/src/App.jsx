@@ -12,6 +12,7 @@ import AdminDashboard from './pages/AdminDashboard.jsx';
 import AdminSalesmen from './pages/AdminSalesmen.jsx';
 import AdminLeads from './pages/AdminLeads.jsx';
 import AdminActivity from './pages/AdminActivity.jsx';
+import AdminProfile from './pages/AdminProfile.jsx';
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth();
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/admin/leads" element={<AdminLeads />} />
         <Route path="/admin/leads/:id" element={<LeadDetail admin />} />
         <Route path="/admin/activity" element={<AdminActivity />} />
+        <Route path="/admin/profile" element={<AdminProfile />} />
       </Route>
       <Route path="*" element={<Home />} />
     </Routes>

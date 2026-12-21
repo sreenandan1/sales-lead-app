@@ -14,7 +14,7 @@ export const authRequired = wrap(async (req, _res, next) => {
   }
   const { data: user } = await supabase
     .from('users')
-    .select('id,name,username,role,is_active')
+    .select('id,name,username,role,is_active,created_at')
     .eq('id', payload.id)
     .maybeSingle();
   if (!user || !user.is_active) throw httpError(401, 'Account is disabled or not found');

@@ -38,6 +38,7 @@ function getPageTitle(pathname, role) {
   const items = NAV[role] || [];
   const exact = items.find(([to]) => to === pathname);
   if (exact) return exact[1];
+  if (role === 'admin' && pathname === '/admin/profile') return 'Profile';
   if (pathname.endsWith('/edit')) return 'Edit lead';
   if (pathname.startsWith('/leads/') || pathname.startsWith('/admin/leads/')) return 'Lead details';
   return role === 'admin' ? 'Admin' : 'LeadDesk';
@@ -140,13 +141,28 @@ export default function Layout({ role }) {
         </nav>
 
         <div className="side-foot">
-          <div className="who-card">
-            <span className="avatar" aria-hidden="true">{getInitials(user.name)}</span>
-            <div className="who">
-              <strong>{user.name}</strong>
-              <small>{role === 'admin' ? 'Super Admin' : 'Salesman'}</small>
+          {role === 'admin' ? (
+            <NavLink
+              to="/admin/profile"
+              className={({ isActive }) => `who-card who-card-link${isActive ? ' active' : ''}`}
+              title="Open Super Admin profile"
+            >
+              <span className="avatar" aria-hidden="true">{getInitials(user.name)}</span>
+              <div className="who">
+                <strong>{user.name}</strong>
+                <small>Super Admin</small>
+              </div>
+              <span className="who-chevron" aria-hidden="true">›</span>
+            </NavLink>
+          ) : (
+            <div className="who-card">
+              <span className="avatar" aria-hidden="true">{getInitials(user.name)}</span>
+              <div className="who">
+                <strong>{user.name}</strong>
+                <small>Salesman</small>
+              </div>
             </div>
-          </div>
+          )}
           <button
             type="button"
             className="btn ghost-light"

@@ -19,7 +19,17 @@ router.post('/login', limiter, wrap(async (req, res) => {
   const rawExp = (process.env.JWT_EXPIRES_IN || '').trim();
   const expiresIn = /^\d+$/.test(rawExp) ? `${Math.max(1, Number(rawExp))}h` : (rawExp || '12h');
   const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn });
-  res.json({ token, user: { id: user.id, name: user.name, username: user.username, role: user.role } });
+  res.json({
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+      is_active: user.is_active,
+      created_at: user.created_at,
+    },
+  });
 }));
 
 router.get('/me', authRequired, (req, res) => res.json({ user: req.user }));

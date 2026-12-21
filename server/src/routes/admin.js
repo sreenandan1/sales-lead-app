@@ -23,6 +23,62 @@ function filtered(req) {
   return query;
 }
 
+router.patch('/profile', wrap(async (req, res) => {
+  const body = z.object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    name: z.string().trim().min(1, 'Name is required').optional(),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3, 'Username needs at least 3 characters')
+      .regex(/^[a-z0-9._-]+$/, 'Username: letters, numbers, . _ - only')
+      .optional(),
+    newPassword: z.string().min(6, 'New password needs at least 6 characters').optional(),
+  }).parse(req.body);
+
+  const { data: current, error: e1 } = await supabase
+    .from('users')
+    .select('id,name,username,password_hash')
+    .eq('id', req.user.id)
+    .eq('role', 'admin')
+    .maybeSingle();
+  check(e1);
+  if (!current) throw httpError(404, 'Admin account not found');
+
+  const ok = await bcrypt.compare(body.currentPassword, current.password_hash);
+  if (!ok) throw httpError(401, 'Current password is incorrect');
+
+  const update = {};
+  if (body.name !== undefined && body.name !== current.name) update.name = body.name;
+  if (body.username !== undefined && body.username !== current.username) {
+    const { data: taken, error: e2 } = await supabase
+      .from('users')
+      .select('id')
+      .eq('username', body.username)
+      .neq('id', req.user.id)
+      .maybeSingle();
+    check(e2);
+    if (taken) throw httpError(409, 'This username is already taken');
+    update.username = body.username;
+  }
+  if (body.newPassword) update.password_hash = await bcrypt.hash(body.newPassword, 10);
+
+  if (!Object.keys(update).length) {
+    throw httpError(400, 'Enter a new name, username, or password to update');
+  }
+
+  const { data, error } = await supabase
+    .from('users')
+    .update(update)
+    .eq('id', req.user.id)
+    .eq('role', 'admin')
+    .select('id,name,username,role,is_active,created_at')
+    .single();
+  check(error);
+  res.json({ user: data });
+}));
+
 router.get('/stats', wrap(async (req, res) => {
   const { data: leads, error } = await supabase.from('leads').select('status,salesman_id,scheduled_at');
   check(error);

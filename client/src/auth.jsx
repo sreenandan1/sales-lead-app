@@ -23,6 +23,7 @@ export function AuthProvider({ children }) {
     return d.user;
   };
   const logout = () => { setToken(null); setUser(null); };
+  const updateUser = (nextUser) => setUser(nextUser);
 
-  return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, logout, updateUser }}>{children}</Ctx.Provider>;
 }
