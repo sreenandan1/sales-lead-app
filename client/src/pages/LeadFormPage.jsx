@@ -96,7 +96,7 @@ export default function LeadFormPage() {
         </label>
         <label>
           <span>
-            Schedule date & time {scheduledDay && <span className="day-pill">{scheduledDay}</span>}
+            Follow Up date & time {scheduledDay && <span className="day-pill">{scheduledDay}</span>}
           </span>
           <input type="datetime-local" value={f.scheduled_at} onChange={set('scheduled_at')} required />
         </label>

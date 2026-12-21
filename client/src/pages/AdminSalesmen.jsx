@@ -26,10 +26,10 @@ export default function AdminSalesmen() {
       <h2>Salesmen</h2>
       {err && <div className="error">{err}</div>}
       {ok && <div className="note" onClick={() => setOk('')}>{ok}</div>}
-      <form className="card form inline" onSubmit={add}>
-        <label>Full name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
-        <label>Username<input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} required /></label>
-        <label>Password<input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={6} /></label>
+      <form className="card form inline" onSubmit={add} autoComplete="off">
+        <label>Full name<input autoComplete="off" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
+        <label>Username<input name="new_salesman_username" autoComplete="off" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} required /></label>
+        <label>Password<input name="new_salesman_password" autoComplete="new-password" type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={6} /></label>
         <button className="btn primary">Add salesman</button>
       </form>
       <div className="card table-wrap table-cards" style={{ marginTop: 18 }}>
