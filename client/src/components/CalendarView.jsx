@@ -191,13 +191,20 @@ export default function CalendarView({ base, admin = false, salesman = '', statu
                       <div className="tl-time">{fmtTime(l.scheduled_at)}</div>
                       <div className="tl-body">
                         <div className="row between wrap">
-                          <Link
-                            to={`${detailBase}/${l.id}`}
-                            className="tl-name"
-                            onClick={() => setModalDate(null)}
-                          >
-                            {l.customer_name}
-                          </Link>
+                          <div>
+                            <Link
+                              to={`${detailBase}/${l.id}`}
+                              className="tl-name"
+                              onClick={() => setModalDate(null)}
+                            >
+                              {l.customer_name}
+                            </Link>
+                            {(l.company_name || l.email_or_company || l.designation) && (
+                              <div className="muted small">
+                                {l.company_name || l.email_or_company}{l.designation ? ` · ${l.designation}` : ''}
+                              </div>
+                            )}
+                          </div>
                           <StatusBadge status={l.status} />
                         </div>
                         <div className="tl-req">{l.requirement}</div>

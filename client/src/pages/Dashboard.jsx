@@ -3,19 +3,19 @@ import { Link } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { api } from '../api.js';
+import { api, downloadFile } from '../api.js';
 import LeadCard from '../components/LeadCard.jsx';
-import StatusBadge from '../components/StatusBadge.jsx';
-import { CloseIcon } from '../components/Icons.jsx';
-import { STATUS, STATUS_KEYS, dayKey, todayKey } from '../lib.js';
+import StatusUpdateModal from '../components/StatusUpdateModal.jsx';
+import { DownloadIcon } from '../components/Icons.jsx';
+import { STATUS, STATUS_KEYS, TZ, dayKey, localDateTimeIso, todayKey } from '../lib.js';
 
 export default function Dashboard() {
   const [leads, setLeads] = useState([]);
   const [sel, setSel] = useState(todayKey());
+  const [statusFilter, setStatusFilter] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [err, setErr] = useState('');
   const [pending, setPending] = useState(null);
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
   const range = useRef(null);
 
   const load = useCallback(async () => {
@@ -26,15 +26,6 @@ export default function Dashboard() {
     } catch (e) { setErr(e.message); }
   }, []);
 
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape' && !saving) setPending(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pending, saving]);
-
   const counts = useMemo(() => {
     const m = {};
     leads.forEach((l) => { const k = dayKey(l.scheduled_at); m[k] = (m[k] || 0) + 1; });
@@ -43,36 +34,38 @@ export default function Dashboard() {
 
   const dayLeads = leads.filter((l) => dayKey(l.scheduled_at) === sel);
   const summary = STATUS_KEYS.map((k) => [k, dayLeads.filter((l) => l.status === k).length]);
+  const visibleLeads = statusFilter ? dayLeads.filter((l) => l.status === statusFilter) : dayLeads;
 
-  const submitStatus = async (leadId, status, noteText = '') => {
+  const handleSaveStatus = async ({ leadId, status, note, next_followup_at }) => {
     setErr('');
-    await api(`/leads/${leadId}/status`, { method: 'PATCH', body: { status, note: noteText } });
+    const r = await api(`/leads/${leadId}/status`, {
+      method: 'PATCH',
+      body: { status, note, next_followup_at },
+    });
+    if (r.conflict) window.alert('Updated. Note: another lead is already scheduled at that exact time.');
     load();
   };
 
-  const changeStatus = async (lead, status) => {
-    if (status === 'contacted') {
-      try { await submitStatus(lead.id, status, ''); }
-      catch (e) { setErr(e.message); }
-      return;
-    }
-    setNote('');
+  const changeStatus = (lead, status) => {
     setPending({ lead, status });
   };
 
-  const submitModal = async (e) => {
-    e.preventDefault();
-    if (!pending) return;
-    setSaving(true);
+  const exportDayExcel = async () => {
+    setErr('');
+    setExporting(true);
     try {
-      await submitStatus(pending.lead.id, pending.status, note);
-      setPending(null);
-      setNote('');
-    } catch (e2) {
-      setErr(e2.message);
-      setPending(null);
+      const p = new URLSearchParams({
+        from: localDateTimeIso(sel, 0, 0, 0, 0),
+        to: localDateTimeIso(sel, 23, 59, 59, 999),
+        label: sel,
+        tz: TZ,
+      });
+      if (statusFilter) p.set('status', statusFilter);
+      await downloadFile(`/leads/export?${p}`, `leads_${sel}.xlsx`);
+    } catch (e) {
+      setErr(e.message);
     } finally {
-      setSaving(false);
+      setExporting(false);
     }
   };
 
@@ -104,70 +97,65 @@ export default function Dashboard() {
         <section className="timeline">
           <div className="page-head">
             <h2>{heading}</h2>
-            <Link className="btn primary" to="/leads/new">Add lead</Link>
+            <div className="row gap wrap">
+              <button
+                type="button"
+                className="btn"
+                disabled={exporting || visibleLeads.length === 0}
+                onClick={exportDayExcel}
+                title={visibleLeads.length === 0 ? 'No leads to export for this selection' : 'Download Excel sheet'}
+              >
+                <DownloadIcon />
+                <span>{exporting ? 'Exporting…' : 'Export Excel'}</span>
+              </button>
+              <Link className="btn primary" to="/leads/new">Add lead</Link>
+            </div>
           </div>
-          <div className="chips">
-            {summary.map(([k, n]) => <span key={k} className="chip" style={{ '--c': STATUS[k].color }}>{STATUS[k].label}: <b>{n}</b></span>)}
+          <div className="chips" role="group" aria-label="Filter leads by status">
+            <button
+              type="button"
+              className={`chip${statusFilter === '' ? ' active' : ''}`}
+              style={{ '--c': 'var(--accent)' }}
+              aria-pressed={statusFilter === ''}
+              onClick={() => setStatusFilter('')}
+            >
+              All: <b>{dayLeads.length}</b>
+            </button>
+            {summary.map(([k, n]) => (
+              <button
+                type="button"
+                key={k}
+                className={`chip${statusFilter === k ? ' active' : ''}`}
+                style={{ '--c': STATUS[k].color }}
+                aria-pressed={statusFilter === k}
+                onClick={() => setStatusFilter((prev) => (prev === k ? '' : k))}
+              >
+                {STATUS[k].label}: <b>{n}</b>
+              </button>
+            ))}
           </div>
-          {dayLeads.length === 0
-            ? <div className="empty">No leads on this day. Pick another date or add a lead.</div>
-            : <div className="tl-list">{dayLeads.map((l) => <LeadCard key={l.id} lead={l} onStatus={changeStatus} />)}</div>}
+          {dayLeads.length === 0 ? (
+            <div className="empty">No leads on this day. Pick another date or add a lead.</div>
+          ) : visibleLeads.length === 0 ? (
+            <div className="empty">
+              No {STATUS[statusFilter]?.label.toLowerCase()} leads on this day.{' '}
+              <button type="button" className="btn sm" style={{ marginLeft: 8 }} onClick={() => setStatusFilter('')}>
+                Show all ({dayLeads.length})
+              </button>
+            </div>
+          ) : (
+            <div className="tl-list">{visibleLeads.map((l) => <LeadCard key={l.id} lead={l} onStatus={changeStatus} />)}</div>
+          )}
         </section>
       </div>
 
       {pending && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onClick={() => !saving && setPending(null)}
-        >
-          <form
-            className="modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="status-modal-title"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={submitModal}
-          >
-            <div className="modal-head">
-              <div>
-                <h3 id="status-modal-title">Update lead status</h3>
-                <p className="muted small modal-sub">
-                  {pending.lead.customer_name} · <StatusBadge status={pending.status} />
-                </p>
-              </div>
-              <button
-                type="button"
-                className="modal-close"
-                disabled={saving}
-                onClick={() => setPending(null)}
-                aria-label="Close modal"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
-            <label>
-              Add a note (optional)
-              <textarea
-                rows="3"
-                autoFocus
-                placeholder="What did the customer say?"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </label>
-
-            <div className="modal-actions">
-              <button type="button" className="btn" disabled={saving} onClick={() => setPending(null)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn primary" disabled={saving}>
-                {saving ? 'Saving…' : 'Save status'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <StatusUpdateModal
+          lead={pending.lead}
+          initialStatus={pending.status}
+          onClose={() => setPending(null)}
+          onSave={handleSaveStatus}
+        />
       )}
     </>
   );

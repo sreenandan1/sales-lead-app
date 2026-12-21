@@ -1,15 +1,23 @@
 import { Link } from 'react-router-dom';
 import StatusBadge from './StatusBadge.jsx';
 import { PhoneIcon, PinIcon } from './Icons.jsx';
-import { fmtTime } from '../lib.js';
+import { STATUS, UPDATE_STATUS_KEYS, fmtTime } from '../lib.js';
 
 export default function LeadCard({ lead, onStatus }) {
+  const company = lead.company_name || lead.email_or_company;
   return (
     <div className="tl-item">
       <div className="tl-time">{fmtTime(lead.scheduled_at)}</div>
       <div className="tl-body">
         <div className="row between wrap">
-          <Link to={`/leads/${lead.id}`} className="tl-name">{lead.customer_name}</Link>
+          <div>
+            <Link to={`/leads/${lead.id}`} className="tl-name">{lead.customer_name}</Link>
+            {(company || lead.designation) && (
+              <div className="muted small">
+                {company}{lead.designation ? ` · ${lead.designation}` : ''}
+              </div>
+            )}
+          </div>
           <StatusBadge status={lead.status} />
         </div>
         <div className="tl-req">{lead.requirement}</div>
@@ -25,9 +33,17 @@ export default function LeadCard({ lead, onStatus }) {
         </div>
         {onStatus && (
           <div className="row gap quick">
-            {lead.status === 'created' && <button className="btn sm" onClick={() => onStatus(lead, 'contacted')}>Mark contacted</button>}
-            {lead.status !== 'interested' && lead.status !== 'created' && <button className="btn sm ok" onClick={() => onStatus(lead, 'interested')}>Interested</button>}
-            {lead.status !== 'not_interested' && lead.status !== 'created' && <button className="btn sm warn" onClick={() => onStatus(lead, 'not_interested')}>Not interested</button>}
+            {UPDATE_STATUS_KEYS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="btn sm status-quick-btn"
+                style={{ '--c': STATUS[k].color }}
+                onClick={() => onStatus(lead, k)}
+              >
+                {STATUS[k].label}
+              </button>
+            ))}
           </div>
         )}
       </div>

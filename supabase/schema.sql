@@ -14,15 +14,17 @@ create table if not exists users (
 create table if not exists leads (
   id uuid primary key default gen_random_uuid(),
   salesman_id uuid not null references users(id) on delete cascade,
+  company_name text not null default '',
   customer_name text not null,
+  designation text not null default '',
   phone text not null,
-  email_or_company text not null,
+  email_or_company text not null default '',
   address text not null,
   requirement text not null,
   remarks text not null default '',
   scheduled_at timestamptz not null,
   status text not null default 'created'
-    check (status in ('created','contacted','interested','not_interested')),
+    check (status in ('created','visited','contacted','interested','not_interested','closed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -33,6 +35,7 @@ create table if not exists lead_status_history (
   old_status text,
   new_status text not null,
   note text not null default '',
+  next_followup_at timestamptz,
   changed_by uuid references users(id) on delete set null,
   changed_at timestamptz not null default now()
 );

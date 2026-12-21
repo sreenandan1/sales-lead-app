@@ -18,9 +18,12 @@ export default function AdminActivity() {
             {rows.map((r) => (
               <li key={r.id}>
                 <div><b>{r.user?.name || 'Unknown'}</b> {r.old_status ? 'changed' : 'added'}{' '}
-                  <Link className="lead-link" to={`/admin/leads/${r.lead?.id}`}>{r.lead?.customer_name}</Link>{' '}
+                  <Link className="lead-link" to={`/admin/leads/${r.lead?.id}`}>
+                    {r.lead?.customer_name}{r.lead?.company_name ? ` (${r.lead.company_name})` : ''}
+                  </Link>{' '}
                   {r.old_status && <><StatusBadge status={r.old_status} /> → </>}<StatusBadge status={r.new_status} /></div>
                 {r.note && <div className="muted">{r.note}</div>}
+                {r.next_followup_at && <div className="small fu-next">Next schedule: <b>{fmtDateTime(r.next_followup_at)}</b></div>}
                 <div className="muted small">{fmtDateTime(r.changed_at)}</div>
               </li>
             ))}

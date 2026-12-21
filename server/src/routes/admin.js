@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { supabase } from '../supabase.js';
 import { authRequired, requireRole } from '../middleware.js';
-import { wrap, check, httpError, STATUSES, cleanSearch, safeTz, dayKeyInTz } from '../utils.js';
+import { wrap, check, httpError, STATUSES, cleanSearch, leadSearchOr, attachFollowupSummary, filterLeadsByBucket, safeTz, dayKeyInTz } from '../utils.js';
+import { safeFilenamePart, sendLeadsExcel } from '../excel.js';
 
 const router = Router();
 router.use(authRequired, requireRole('admin'));
@@ -18,7 +19,7 @@ function filtered(req) {
   if (status && STATUSES.includes(status)) query = query.eq('status', status);
   if (salesman) query = query.eq('salesman_id', salesman);
   const s = cleanSearch(q);
-  if (s) query = query.or(`customer_name.ilike.%${s}%,phone.ilike.%${s}%,email_or_company.ilike.%${s}%,requirement.ilike.%${s}%`);
+  if (s) query = query.or(leadSearchOr(s));
   return query;
 }
 
@@ -78,19 +79,27 @@ router.get('/leads', wrap(async (req, res) => {
   res.json(data);
 }));
 
+router.get('/followups', wrap(async (req, res) => {
+  const { data, error } = await filtered(req).limit(2000);
+  check(error);
+  res.json(await attachFollowupSummary(supabase, data));
+}));
+
 router.get('/leads/export', wrap(async (req, res) => {
   const { data, error } = await filtered(req).limit(5000);
   check(error);
   const tz = safeTz(req.query.tz);
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = [`Scheduled (${tz})`, 'Customer', 'Phone', 'Email/Company', 'Address', 'Requirement', 'Remarks', 'Status', 'Salesman'];
-  const rows = data.map((l) => [
-    new Date(l.scheduled_at).toLocaleString('en-IN', { timeZone: tz }), l.customer_name, l.phone, l.email_or_company,
-    l.address, l.requirement, l.remarks, l.status, l.salesman?.name,
-  ].map(esc).join(','));
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="leads.csv"');
-  res.send('\ufeff' + [head.map(esc).join(','), ...rows].join('\n'));
+  const scoped = filterLeadsByBucket(data, req.query.bucket, tz);
+  const enriched = await attachFollowupSummary(supabase, scoped);
+  const dateTag = dayKeyInTz(Date.now(), tz);
+  const filename = `all_leads_${safeFilenamePart(dateTag)}.xlsx`;
+  await sendLeadsExcel(res, enriched, {
+    tz,
+    title: 'All Salesmen Leads Report',
+    subtitle: 'Super Admin Export',
+    includeSalesman: true,
+    filename,
+  });
 }));
 
 router.get('/leads/:id', wrap(async (req, res) => {
@@ -103,7 +112,7 @@ router.get('/leads/:id', wrap(async (req, res) => {
 }));
 
 router.get('/activity', wrap(async (req, res) => {
-  let q = supabase.from('lead_status_history').select('*, lead:lead_id(id,customer_name), user:changed_by(name)').order('changed_at', { ascending: false }).limit(150);
+  let q = supabase.from('lead_status_history').select('*, lead:lead_id(id,company_name,customer_name), user:changed_by(name)').order('changed_at', { ascending: false }).limit(150);
   if (req.query.user) q = q.eq('changed_by', req.query.user);
   const { data, error } = await q;
   check(error);

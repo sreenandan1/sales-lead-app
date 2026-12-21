@@ -7,6 +7,7 @@ import CalendarPage from './pages/CalendarPage.jsx';
 import Leads from './pages/Leads.jsx';
 import LeadFormPage from './pages/LeadFormPage.jsx';
 import LeadDetail from './pages/LeadDetail.jsx';
+import FollowUps from './pages/FollowUps.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import AdminSalesmen from './pages/AdminSalesmen.jsx';
 import AdminLeads from './pages/AdminLeads.jsx';
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route element={<Guard role="salesman"><Layout role="salesman" /></Guard>}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/follow-ups" element={<FollowUps />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/leads" element={<Leads />} />
         <Route path="/leads/new" element={<LeadFormPage />} />
@@ -42,6 +44,7 @@ export default function App() {
       </Route>
       <Route element={<Guard role="admin"><Layout role="admin" /></Guard>}>
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/follow-ups" element={<FollowUps admin />} />
         <Route path="/admin/salesmen" element={<AdminSalesmen />} />
         <Route path="/admin/leads" element={<AdminLeads />} />
         <Route path="/admin/leads/:id" element={<LeadDetail admin />} />

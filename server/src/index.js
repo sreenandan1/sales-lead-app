@@ -17,7 +17,7 @@ const origins = Array.from(new Set([
   'https://sreenandan1.github.io',
 ]));
 app.use(helmet());
-app.use(cors({ origin: origins }));
+app.use(cors({ origin: origins, exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));

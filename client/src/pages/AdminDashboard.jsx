@@ -32,7 +32,7 @@ export default function AdminDashboard() {
                     {STATUS_KEYS.map((k) => <td key={k} data-label={STATUS[k].label}>{p[k]}</td>)}
                   </tr>
                 ))}
-                {!s.perSalesman.length && <tr><td colSpan="6" className="empty">No salesmen yet. Add one from the Salesmen page.</td></tr>}
+                {!s.perSalesman.length && <tr><td colSpan={STATUS_KEYS.length + 2} className="empty">No salesmen yet. Add one from the Salesmen page.</td></tr>}
               </tbody>
             </table>
           </div>

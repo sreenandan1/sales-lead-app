@@ -6,6 +6,7 @@ import {
   ActivityIcon,
   CalendarIcon,
   CloseIcon,
+  FollowUpIcon,
   LeadsIcon,
   LogoutIcon,
   MenuIcon,
@@ -19,12 +20,14 @@ import {
 const NAV = {
   salesman: [
     ['/dashboard', 'Today', TodayIcon],
+    ['/follow-ups', 'Follow-ups', FollowUpIcon],
     ['/calendar', 'Calendar', CalendarIcon],
     ['/leads', 'My leads', LeadsIcon],
     ['/leads/new', 'Add lead', PlusIcon],
   ],
   admin: [
     ['/admin', 'Overview', OverviewIcon],
+    ['/admin/follow-ups', 'Follow-ups', FollowUpIcon],
     ['/admin/leads', 'All leads', LeadsIcon],
     ['/admin/salesmen', 'Salesmen', UsersIcon],
     ['/admin/activity', 'Activity', ActivityIcon],

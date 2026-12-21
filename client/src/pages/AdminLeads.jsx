@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, downloadFile } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
+import { DownloadIcon } from '../components/Icons.jsx';
 import { STATUS, STATUS_KEYS, TZ, fmtDateTime, localDateTimeIso } from '../lib.js';
 
 export default function AdminLeads() {
   const [leads, setLeads] = useState([]);
   const [men, setMen] = useState([]);
   const [f, setF] = useState({ q: '', status: '', salesman: '', from: '', to: '' });
+  const [exporting, setExporting] = useState(false);
   const [err, setErr] = useState('');
 
   useEffect(() => { api('/admin/salesmen').then(setMen).catch(() => {}); }, []);
@@ -27,22 +29,28 @@ export default function AdminLeads() {
     return () => clearTimeout(t);
   }, [params]);
 
-  const exportCsv = async () => {
+  const exportExcel = async () => {
+    setErr('');
+    setExporting(true);
     try {
       const p = params();
       if (TZ) p.set('tz', TZ);
-      const b = await api(`/admin/leads/export?${p}`, { blob: true });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = 'leads.csv'; a.click();
-    } catch (e) { setErr(e.message); }
+      await downloadFile(`/admin/leads/export?${p}`, 'all_leads.xlsx');
+    } catch (e) { setErr(e.message); } finally { setExporting(false); }
   };
 
   return (
     <>
-      <div className="page-head"><h2>All leads</h2><button className="btn" onClick={exportCsv}>Export to Excel (CSV)</button></div>
+      <div className="page-head">
+        <h2>All leads</h2>
+        <button type="button" className="btn" disabled={exporting || !leads.length} onClick={exportExcel}>
+          <DownloadIcon />
+          <span>{exporting ? 'Exporting…' : 'Export Excel'}</span>
+        </button>
+      </div>
       {err && <div className="error">{err}</div>}
       <div className="filters">
-        <input placeholder="Search…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+        <input placeholder="Search company, name, designation, phone…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
         <select value={f.salesman} onChange={(e) => setF({ ...f, salesman: e.target.value })}>
           <option value="">All salesmen</option>{men.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
@@ -54,11 +62,12 @@ export default function AdminLeads() {
       </div>
       <div className="card table-wrap table-cards">
         <table>
-          <thead><tr><th>Customer</th><th>When</th><th>Phone</th><th>Salesman</th><th>Requirement</th><th>Status</th></tr></thead>
+          <thead><tr><th>Name</th><th>Company & Designation</th><th>When</th><th>Phone</th><th>Salesman</th><th>Requirement</th><th>Status</th></tr></thead>
           <tbody>
             {leads.map((l) => (
               <tr key={l.id}>
-                <td data-label="Customer" className="card-primary"><Link className="lead-link" to={`/admin/leads/${l.id}`}>{l.customer_name}</Link></td>
+                <td data-label="Name" className="card-primary"><Link className="lead-link" to={`/admin/leads/${l.id}`}>{l.customer_name}</Link></td>
+                <td data-label="Company">{l.company_name || l.email_or_company}{l.designation ? <div className="muted small">{l.designation}</div> : null}</td>
                 <td data-label="When">{fmtDateTime(l.scheduled_at)}</td>
                 <td data-label="Phone"><a className="tel-link" href={`tel:${l.phone}`}>{l.phone}</a></td>
                 <td data-label="Salesman">{l.salesman?.name}</td>
@@ -66,7 +75,7 @@ export default function AdminLeads() {
                 <td data-label="Status"><StatusBadge status={l.status} /></td>
               </tr>
             ))}
-            {!leads.length && <tr><td colSpan="6" className="empty">No leads match these filters.</td></tr>}
+            {!leads.length && <tr><td colSpan="7" className="empty">No leads match these filters.</td></tr>}
           </tbody>
         </table>
       </div>
